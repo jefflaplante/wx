@@ -104,7 +104,7 @@ func (s *server) tools() []plugin.Tool {
 // views declares the manifest's views.
 func (s *server) views() []plugin.View {
 	return []plugin.View{
-		{Name: "tile", Title: "Weather", Description: "Conditions, forecast, indoor climate and tides.", Span: 2, Column: 1,
+		{Name: "tile", Title: "Weather", Description: "Conditions, forecast, indoor climate and tides.", Span: 1, Column: 1,
 			Draw: func(v *plugin.ViewCall) (any, error) { return s.drawTile(), nil }},
 		{Name: "place_sheet", Title: "Place", Description: "Choose the wttr.in place.", Sheet: true,
 			Draw: func(v *plugin.ViewCall) (any, error) { return s.drawPlaceSheet(), nil }},
