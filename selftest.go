@@ -57,7 +57,7 @@ func (s *Selftest) run(name string, fn func() (string, error)) {
 // code: 0 when every check passed.
 func (s *Selftest) Report(w io.Writer) int {
 	m := s.p.Manifest()
-	fmt.Fprintf(w, "wx selftest — plugin %s v%s, protocol %d, %d tools, %d views\n\n",
+	fmt.Fprintf(w, "wx selftest — plugin %s %s, protocol %d, %d tools, %d views\n\n",
 		m.Name, m.Version, m.Protocol, len(m.Tools), len(m.Views))
 
 	for _, t := range m.Tools {
