@@ -59,8 +59,9 @@ In `ocgo/config.json` → `plugins.entries`, add:
   "path": "~/.local/bin/wx",
   "args": ["conduit"],
   "timeout_seconds": 30,
-  "page": "Main",
-  "tiles": ["tile"],
+  "page": "Weather",
+  "tiles": ["tile", "tides"],
+  "home_tiles": ["tile"],
   "tick": { "tool": "tick", "every_seconds": 1800 }
 }
 ```
@@ -73,9 +74,13 @@ tiles side by side).
 
 - **`name`** — plugin id; tools appear as `wx_<tool>`
 - **`path`** / **`args`** — how the gateway runs the binary (the plugin protocol)
-- **`page`** — which home page carries the tile (`Main` here)
-- **`tiles`** — the view names to put on the page; `tile` is the whole scene
-- **`tick`** — timer cadence; wttr moves hourly, so 30 min is plenty
+- **`page`** — the page the entry's tiles are born on (`Weather` here, next to radar)
+- **`tiles`** — the view names to put on the page, in order; `tile` is the weather
+  scene, `tides` the tide chart
+- **`home_tiles`** — views that stay on the **first** page although the entry names
+  a `page`: the full weather tile stays on Main, the tides tile lives on Weather
+- **`tick`** — timer cadence; wttr moves hourly, so 30 min is plenty. One fetch
+  refreshes both tiles.
 
 ## Presets
 

@@ -235,16 +235,33 @@ func TestTileDrawsAndStays(t *testing.T) {
 		t.Errorf("the tile scene changed between draws of one state:\n%s\n%s", b1, b2)
 	}
 	// The pinned structure is present: hero, six-grid, forecast,
-	// ecobee entity, indoor grid, tides.
+	// ecobee entity, indoor grid. Tides moved to their own tile.
 	s := string(b1)
 	for _, want := range []string{
 		"Camano Island", "Feels 35°", "Humidity", "Wind", "Barometer",
 		"UV index", "Sunrise", "Sunset", "forecast", "climate.my_ecobee",
-		"sensor.my_ecobee_temperature", "tide-chart", "tide-link",
+		"sensor.my_ecobee_temperature",
 	} {
 		if !contains(s, want) {
 			t.Errorf("tile scene misses %q", want)
 		}
+	}
+	for _, gone := range []string{"tide-chart", "tide-link"} {
+		if contains(s, gone) {
+			t.Errorf("tile scene still carries %q; tides moved to their own tile", gone)
+		}
+	}
+
+	// The tides tile draws the tides tool's nodes from the same state.
+	tb1, _ := json.Marshal(plugintest.Draw(t, p, "tides", nil, plugintest.Gateways["rich"]...).Root)
+	ts := string(tb1)
+	for _, want := range []string{"tide-chart", "tide-extremes", "tide-provenance", "tide-link"} {
+		if !contains(ts, want) {
+			t.Errorf("tides tile scene misses %q", want)
+		}
+	}
+	if contains(ts, "tide section omitted") {
+		t.Errorf("tides tile says omitted despite a good tides run: %s", ts)
 	}
 }
 
@@ -279,6 +296,16 @@ func TestTidesFailureNeverBlocks(t *testing.T) {
 		t.Fatalf("status: %v %s", err, res2.Error)
 	} else if !contains(res2.Content, "tide section omitted") {
 		t.Errorf("status should carry the tides note, got: %s", res2.Content)
+	}
+	// The tides tile says why it is empty; the weather tile is unbothered.
+	p := NewPlugin(context.Background(), dir)
+	tscene, _ := json.Marshal(plugintest.Draw(t, p, "tides", nil, plugintest.Gateways["rich"]...).Root)
+	if !contains(string(tscene), "tide section omitted") {
+		t.Errorf("tides tile should carry the omission note, got: %s", tscene)
+	}
+	wscene, _ := json.Marshal(plugintest.Draw(t, p, "tile", nil, plugintest.Gateways["rich"]...).Root)
+	if contains(string(wscene), "tide section omitted") {
+		t.Errorf("weather tile should not mention tides at all, got: %s", wscene)
 	}
 }
 

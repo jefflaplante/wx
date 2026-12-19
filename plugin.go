@@ -57,18 +57,20 @@ func NewPlugin(ctx context.Context, dirFlag string) *plugin.Plugin {
 }
 
 const pluginGuide = `The home weather tile for Camano Island: current conditions, a 3-day
-forecast, the ecobee's live indoor readings, and today's tides.
+forecast, the ecobee's live indoor readings — plus a tides tile for the
+Weather page.
 
 - wx_status says what the tile shows and when wttr.in was last asked. Read it first.
 - wx_fetch refreshes conditions, forecast and tides now. Safe and cheap; needs no approval.
 - wx_set_place changes the wttr.in place (default "Camano+Island"). It changes only local state, and fetches right away.
 - The tile's ecobee entity and indoor metric bindings are live Home Assistant reads: the client keeps them current on its own, without a fetch.
-- Tides come from the Go tides tool, embedded verbatim. A missing binary or a failed run omits the tide section and says so in a caption; it never blocks the weather.
+- Tides come from the Go tides tool, embedded verbatim in their own tile. A missing binary or a failed run omits the tide tile's content and says so in a caption; it never blocks the weather, and one fetch serves both tiles.
 - A failed wttr.in fetch falls back to a cached payload up to 2h old; beyond that the tile shows when it last saw data.
 - Nothing here is gated: reads, fetches and place changes are all safe.`
 
-// tileViews are the views a fetch changes.
-var tileViews = []string{"tile"}
+// tileViews are the views a fetch changes: the weather tile and the
+// tides tile draw from the same fetch.
+var tileViews = []string{"tile", "tides"}
 
 // placeRe is what a wttr.in place may look like: letters, digits,
 // spaces, plus, dot, comma, hyphen.
@@ -104,8 +106,10 @@ func (s *server) tools() []plugin.Tool {
 // views declares the manifest's views.
 func (s *server) views() []plugin.View {
 	return []plugin.View{
-		{Name: "tile", Title: "Weather", Description: "Conditions, forecast, indoor climate and tides.", Span: 1, Column: 1,
+		{Name: "tile", Title: "Weather", Description: "Conditions, forecast and indoor climate.", Span: 1, Column: 1,
 			Draw: func(v *plugin.ViewCall) (any, error) { return s.drawTile(), nil }},
+		{Name: "tides", Title: "Tides", Description: "Today's tides from the tides tool.", Span: 1, Column: 1,
+			Draw: func(v *plugin.ViewCall) (any, error) { return s.drawTides(), nil }},
 		{Name: "place_sheet", Title: "Place", Description: "Choose the wttr.in place.", Sheet: true,
 			Draw: func(v *plugin.ViewCall) (any, error) { return s.drawPlaceSheet(), nil }},
 	}
@@ -160,9 +164,9 @@ func (s *server) toolStatus(c *plugin.Call) (*plugin.Result, error) {
 				lines = append(lines, "Last fetch: "+d.Err)
 			}
 			if d.TidesNote != "" {
-				lines = append(lines, "Tides: "+d.TidesNote)
+				lines = append(lines, "Tides tile: "+d.TidesNote)
 			} else {
-				lines = append(lines, "Tides joined the last draw.")
+				lines = append(lines, "Tides tile drew the last fetch.")
 			}
 		}
 	}
@@ -189,9 +193,9 @@ func (s *server) toolFetch(c *plugin.Call) (*plugin.Result, error) {
 			}
 		}
 		if d.TidesNote != "" {
-			lines = append(lines, d.TidesNote)
+			lines = append(lines, "Tides tile: "+d.TidesNote)
 		} else {
-			lines = append(lines, "Tides embedded.")
+			lines = append(lines, "Tides tile embedded.")
 		}
 	}
 	return &plugin.Result{OK: true, Content: strings.Join(lines, "\n"), Data: st, Changed: tileViews}, nil
@@ -363,9 +367,25 @@ func (s *server) drawTile() scene.Node {
 		scene.Node{"type": "metric", "label": "Indoor temp", "size": "s", "unit": "°F", "source": scene.Node{"entity": "sensor.my_ecobee_temperature"}},
 	))
 
-	// Tides (pinned 2026-12-14): the tides tool's four nodes,
-	// verbatim, after a divider. An omitted section says why.
-	kids = append(kids, scene.Divider())
+	// Provenance: when the feed was last seen, on every draw.
+	if !st.FetchedAt.IsZero() {
+		kids = append(kids, scene.Caption("wttr.in "+agoText(st.FetchedAt, pluginNow())))
+	}
+	return scene.VStack(8, kids...)
+}
+
+// drawTides draws the tides tile for the Weather page: the tides
+// tool's four nodes, verbatim, after a divider. An omitted run says
+// why in a caption; the tile draws its last word either way. One fetch
+// fills both tiles — this reads the same state the weather tile does.
+func (s *server) drawTides() scene.Node {
+	st := s.stateForDraw(s.ctx)
+	kids := []scene.Node{scene.Divider()}
+	d := st.Data
+	if d == nil {
+		kids = append(kids, scene.Caption("No tides yet: fetch, or wait for the timer."))
+		return scene.VStack(8, kids...)
+	}
 	if d.TidesNote != "" {
 		kids = append(kids, scene.Caption(d.TidesNote))
 	} else {
@@ -377,8 +397,7 @@ func (s *server) drawTile() scene.Node {
 			kids = append(kids, n)
 		}
 	}
-
-	// Provenance: when the feed was last seen, on every draw.
+	// Provenance ties the tide figure to the weather fetch that brought it.
 	if !st.FetchedAt.IsZero() {
 		kids = append(kids, scene.Caption("wttr.in "+agoText(st.FetchedAt, pluginNow())))
 	}
