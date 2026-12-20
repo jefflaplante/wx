@@ -32,8 +32,8 @@ saw data. The timer refreshes every 30 min.
 | Tool | Effect | Effect level | What it does |
 |---|---|---|---|
 | `wx_status` | read | — | the place, when wttr.in was last asked, whether tides joined |
-| `wx_fetch` | write | changes `tile` | refresh conditions, forecast and tides now |
-| `wx_set_place` | write | changes `tile` | change the wttr.in place (e.g. `Camano+Island`), fetches right away |
+| `wx_fetch` | write | changes `weather` | refresh conditions, forecast and tides now |
+| `wx_set_place` | write | changes `weather` | change the wttr.in place (e.g. `Camano+Island`), fetches right away |
 | `wx_tick` | timer | — | refresh when stale; called by the gateway |
 | `wx_paths` | read | — | where the state file lives and what chose it |
 
@@ -60,8 +60,8 @@ In `ocgo/config.json` → `plugins.entries`, add:
   "args": ["conduit"],
   "timeout_seconds": 30,
   "page": "Weather",
-  "tiles": ["tile", "tides"],
-  "home_tiles": ["tile"],
+  "tiles": ["weather", "tides"],
+  "home_tiles": ["weather"],
   "tick": { "tool": "tick", "every_seconds": 1800 }
 }
 ```

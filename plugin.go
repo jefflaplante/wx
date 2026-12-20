@@ -70,7 +70,7 @@ Weather page.
 
 // tileViews are the views a fetch changes: the weather tile and the
 // tides tile draw from the same fetch.
-var tileViews = []string{"tile", "tides"}
+var tileViews = []string{"weather", "tides"}
 
 // placeRe is what a wttr.in place may look like: letters, digits,
 // spaces, plus, dot, comma, hyphen.
@@ -106,7 +106,7 @@ func (s *server) tools() []plugin.Tool {
 // views declares the manifest's views.
 func (s *server) views() []plugin.View {
 	return []plugin.View{
-		{Name: "tile", Title: "Weather", Description: "Conditions, forecast and indoor climate.", Span: 1, Column: 1,
+		{Name: "weather", Title: "Weather", Description: "Conditions, forecast and indoor climate.", Span: 1, Column: 1,
 			Draw: func(v *plugin.ViewCall) (any, error) { return s.drawTile(), nil }},
 		{Name: "tides", Title: "Tides", Description: "Today's tides from the tides tool.", Span: 1, Column: 1,
 			Draw: func(v *plugin.ViewCall) (any, error) { return s.drawTides(), nil }},

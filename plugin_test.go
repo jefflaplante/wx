@@ -227,8 +227,8 @@ func TestTileDrawsAndStays(t *testing.T) {
 	plugintest.CheckPlugin(t, p)
 	// Two draws of one state are identical, so the gateway does not
 	// refetch anything between redraws.
-	first := plugintest.Draw(t, p, "tile", nil, plugintest.Gateways["rich"]...)
-	second := plugintest.Draw(t, p, "tile", nil, plugintest.Gateways["rich"]...)
+	first := plugintest.Draw(t, p, "weather", nil, plugintest.Gateways["rich"]...)
+	second := plugintest.Draw(t, p, "weather", nil, plugintest.Gateways["rich"]...)
 	b1, _ := json.Marshal(first.Root)
 	b2, _ := json.Marshal(second.Root)
 	if string(b1) != string(b2) {
@@ -273,7 +273,7 @@ func TestTileCarriesTheTemperatureSpark(t *testing.T) {
 	p := NewPlugin(context.Background(), dir)
 
 	// One fetch, one history point: no spark yet, no one-dot line.
-	scene1, _ := json.Marshal(plugintest.Draw(t, p, "tile", nil, plugintest.Gateways["rich"]...).Root)
+	scene1, _ := json.Marshal(plugintest.Draw(t, p, "weather", nil, plugintest.Gateways["rich"]...).Root)
 	if contains(string(scene1), `"type":"spark"`) {
 		t.Errorf("one history point should draw no spark: %s", scene1)
 	}
@@ -288,7 +288,7 @@ func TestTileCarriesTheTemperatureSpark(t *testing.T) {
 	if err := SaveState(filepath.Join(dir, "state.json"), st); err != nil {
 		t.Fatal(err)
 	}
-	scene2, _ := json.Marshal(plugintest.Draw(t, p, "tile", nil, plugintest.Gateways["rich"]...).Root)
+	scene2, _ := json.Marshal(plugintest.Draw(t, p, "weather", nil, plugintest.Gateways["rich"]...).Root)
 	if !contains(string(scene2), `"values":[40,42,41]`) {
 		t.Errorf("tile scene misses the spark series, want 40 42 41: %s", scene2)
 	}
@@ -332,7 +332,7 @@ func TestTidesFailureNeverBlocks(t *testing.T) {
 	if !contains(string(tscene), "tide section omitted") {
 		t.Errorf("tides tile should carry the omission note, got: %s", tscene)
 	}
-	wscene, _ := json.Marshal(plugintest.Draw(t, p, "tile", nil, plugintest.Gateways["rich"]...).Root)
+	wscene, _ := json.Marshal(plugintest.Draw(t, p, "weather", nil, plugintest.Gateways["rich"]...).Root)
 	if contains(string(wscene), "tide section omitted") {
 		t.Errorf("weather tile should not mention tides at all, got: %s", wscene)
 	}
