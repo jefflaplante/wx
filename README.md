@@ -93,3 +93,7 @@ place names (`Zürich`, `東京`).
 
 `make test` runs unit tests against an httptest wttr.in fake and a shell-script
 tides fake — no network. `wx selftest` is the live end-to-end run.
+
+## License
+
+[PolyForm Noncommercial 1.0.0](LICENSE): free to use, change and share for any noncommercial purpose.

@@ -18,7 +18,7 @@ LDFLAGS ?= -s -w \
 
 .DEFAULT_GOAL := help
 
-.PHONY: help build install uninstall version test vet fmt tidy clean all
+.PHONY: help build install uninstall version test test-race vet fmt fmt-check staticcheck ci tidy clean all
 
 help: ## list the targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -42,11 +42,24 @@ version: ## print the version the next build bakes
 test: ## unit tests (fake wttr.in and tides, no network)
 	go test ./...
 
+test-race: ## unit tests with the race detector
+	go test ./... -race -count=1
+
 vet: ## go vet
 	go vet ./...
 
 fmt: ## gofmt everything
 	gofmt -w .
+
+fmt-check: ## fail when any file is not gofmt-formatted
+	@out="$$(gofmt -l .)"; if [ -n "$$out" ]; then echo "gofmt needed:"; echo "$$out"; exit 1; fi
+
+STATICCHECK_VERSION := v0.8.2
+
+staticcheck: ## staticcheck (pinned version)
+	go run honnef.co/go/tools/cmd/staticcheck@$(STATICCHECK_VERSION) ./...
+
+ci: build fmt-check vet staticcheck test-race ## everything the CI workflow runs
 
 tidy: ## go mod tidy
 	go mod tidy
