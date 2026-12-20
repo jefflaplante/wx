@@ -72,9 +72,10 @@ Weather page.
 // tides tile draw from the same fetch.
 var tileViews = []string{"weather", "tides"}
 
-// placeRe is what a wttr.in place may look like: letters, digits,
-// spaces, plus, dot, comma, hyphen.
-var placeRe = regexp.MustCompile(`^[A-Za-z0-9 ,.+-]{1,64}$`)
+// placeRe is what a wttr.in place may look like: Unicode letters and
+// digits (Zürich, 東京), spaces, and the punctuation wttr queries use:
+// + , . ' -.
+var placeRe = regexp.MustCompile(`^[\p{L}\p{N} ,.+'+-]{1,64}$`)
 
 // tools declares the manifest's tools.
 func (s *server) tools() []plugin.Tool {
@@ -213,7 +214,7 @@ func (s *server) toolSetPlace(c *plugin.Call) (*plugin.Result, error) {
 		return nil, &plugin.Refusal{Reason: "Give a place, like Camano+Island."}
 	}
 	if !placeRe.MatchString(place) {
-		return nil, &plugin.Refusal{Reason: fmt.Sprintf("%q is not a wttr.in place (letters, digits, spaces, + , . -).", in.Place)}
+		return nil, &plugin.Refusal{Reason: fmt.Sprintf("%q is not a wttr.in place (letters, digits, spaces, + , . ' -).", in.Place)}
 	}
 	st := LoadState(s.statePath)
 	st.Place = place

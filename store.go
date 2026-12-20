@@ -47,39 +47,39 @@ const DefaultPlace = "Camano+Island"
 
 // Conditions is the current block the tile's hero and grid draw from.
 type Conditions struct {
-	TempF    float64
-	FeelsF   float64
-	Desc     string
-	Code     string
-	Humidity float64
-	WindMPH  float64
-	WindDir  string
-	Pressure float64
-	UV       float64
-	Sunrise  string
-	Sunset   string
-	Daylight bool
+	TempF    float64 `json:"temp_f"`
+	FeelsF   float64 `json:"feels_f"`
+	Desc     string  `json:"desc"`
+	Code     string  `json:"code"`
+	Humidity float64 `json:"humidity"`
+	WindMPH  float64 `json:"wind_mph"`
+	WindDir  string  `json:"wind_dir"`
+	Pressure float64 `json:"pressure"`
+	UV       float64 `json:"uv"`
+	Sunrise  string  `json:"sunrise"`
+	Sunset   string  `json:"sunset"`
+	Daylight bool    `json:"daylight"`
 }
 
 // Day is one forecast row.
 type Day struct {
-	Label   string
-	Icon    string
-	High    int
-	Low     int
-	RainPct int
+	Label   string `json:"label"`
+	Icon    string `json:"icon"`
+	High    int    `json:"high"`
+	Low     int    `json:"low"`
+	RainPct int    `json:"rain_pct"`
 }
 
 // Data is one fetch's worth: what wttr said and what the tides tool
 // printed, plus when and how it went.
 type Data struct {
-	Place      string
-	Conditions Conditions
-	Forecast   []Day
-	Tides      []json.RawMessage
-	TidesNote  string
-	FetchedAt  time.Time
-	Err        string
+	Place      string            `json:"place"`
+	Conditions Conditions        `json:"conditions"`
+	Forecast   []Day             `json:"forecast,omitempty"`
+	Tides      []json.RawMessage `json:"tides,omitempty"`
+	TidesNote  string            `json:"tides_note,omitempty"`
+	FetchedAt  time.Time         `json:"fetched_at"`
+	Err        string            `json:"err,omitempty"`
 }
 
 // State is what the tile draws from: the place, the last fetch and its
@@ -117,7 +117,33 @@ func LoadState(statePath string) *State {
 	st.History = got.History
 	st.FetchedAt = got.FetchedAt
 	st.Err = got.Err
+	migrateState(st, data)
 	return st
+}
+
+// migrateState upgrades a state written before the JSON tags. The old
+// file's camelCase keys decode only partially: encoding/json also
+// matches case-insensitively, so single-word keys (Code, Err,
+// Forecast) still land while the multi-word ones (TempF, WindMPH,
+// FetchedAt) are lost — the tile would draw a 0° temperature beside a
+// live description. A data block carrying a key only the old writer
+// emitted marks the old format: the fetch is dropped and FetchedAt
+// cleared, so the next draw or tick refetches. The place and History
+// carried tags from the start and survive.
+func migrateState(st *State, raw []byte) {
+	var probe struct {
+		Data map[string]json.RawMessage `json:"data"`
+	}
+	if json.Unmarshal(raw, &probe) != nil || probe.Data == nil {
+		return
+	}
+	for _, key := range []string{"FetchedAt", "TidesNote"} {
+		if _, old := probe.Data[key]; old {
+			st.Data = nil
+			st.FetchedAt = time.Time{}
+			return
+		}
+	}
 }
 
 // SaveState writes the state file atomically under the directory lock,

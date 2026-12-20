@@ -384,6 +384,82 @@ func TestCacheServesWhenFeedDies(t *testing.T) {
 	}
 }
 
+func TestUnicodePlaceAccepted(t *testing.T) {
+	if !placeRe.MatchString("Zürich") || !placeRe.MatchString("東京") {
+		t.Errorf("placeRe refuses Unicode places")
+	}
+	if placeRe.MatchString("Se@ttle; echo hi") || placeRe.MatchString("$(env)") {
+		t.Errorf("placeRe admits shell metacharacters")
+	}
+	g, dir := testEnv(t)
+	res, err := g.Agent("set_place", map[string]any{"place": "Zürich"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !res.OK {
+		t.Fatalf("set_place Zürich said: %s", res.Error)
+	}
+	if st := LoadState(filepath.Join(dir, "state.json")); st.Place != "Zürich" {
+		t.Errorf("stored place %q, want Zürich", st.Place)
+	}
+}
+
+func TestCachePrunesOldFiles(t *testing.T) {
+	g, _ := testEnv(t)
+	cache := os.Getenv("WX_CACHE_DIR")
+	old := filepath.Join(cache, "wttr-j1-Bellingham.json")
+	if err := os.WriteFile(old, []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	past := time.Now().Add(-72 * time.Hour)
+	if err := os.Chtimes(old, past, past); err != nil {
+		t.Fatal(err)
+	}
+	fresh := filepath.Join(cache, "wttr-j1-Stanwood.json")
+	if err := os.WriteFile(fresh, []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := g.Agent("fetch", nil, true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(old); !os.IsNotExist(err) {
+		t.Errorf("stale cache file survived the prune: %v", err)
+	}
+	if _, err := os.Stat(fresh); err != nil {
+		t.Errorf("fresh cache file was pruned: %v", err)
+	}
+}
+
+func TestOldStateFileMigrates(t *testing.T) {
+	_, dir := testEnv(t)
+	// Shaped like the real pre-tag files the old writer emitted,
+	// down to the camelCase data keys the probe looks for.
+	old := []byte(`{
+	  "place": "Camano+Island",
+	  "data": {"Place": "Camano+Island", "Conditions": {"TempF": 39, "Code": "176"},
+	           "Forecast": [{"Label": "Today", "High": 42}],
+	           "Tides": [], "TidesNote": "",
+	           "FetchedAt": "2026-12-20T06:00:00-08:00", "Err": ""},
+	  "history": [{"at": "2026-12-20T06:00:00-08:00", "temp_f": 39}],
+	  "fetched_at": "2026-12-20T06:00:00-08:00",
+	  "err": ""
+	}`)
+	sp := filepath.Join(dir, "state.json")
+	if err := os.WriteFile(sp, old, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	st := LoadState(sp)
+	if st.Data != nil {
+		t.Errorf("pre-tag Data survived migration: %+v", st.Data)
+	}
+	if !st.FetchedAt.IsZero() {
+		t.Errorf("FetchedAt %v kept after dropping Data; the next draw must refetch", st.FetchedAt)
+	}
+	if st.Place != "Camano+Island" || len(st.History) != 1 || st.History[0].TempF != 39 {
+		t.Errorf("tagged fields lost in migration: place %q history %+v", st.Place, st.History)
+	}
+}
+
 func contains(s, sub string) bool {
 	return len(s) >= len(sub) && (s == sub || len(sub) == 0 ||
 		func() bool {

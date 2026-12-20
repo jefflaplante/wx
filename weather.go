@@ -181,6 +181,7 @@ func (c *Client) fetchJ1(ctx context.Context, place string) (*j1, time.Time, err
 				} else {
 					_ = os.MkdirAll(c.CacheDir, 0o755)
 					_ = os.WriteFile(cache, body, 0o644)
+					pruneCache(c.CacheDir, c.Now())
 					return &doc, c.Now(), nil
 				}
 			}
@@ -196,6 +197,31 @@ func (c *Client) fetchJ1(ctx context.Context, place string) (*j1, time.Time, err
 		}
 	}
 	return nil, time.Time{}, fetchErr
+}
+
+// cacheTTL is how long a wttr payload file is kept. The fallback only
+// reads one up to 2h old, so anything older than two days is dead
+// weight; a successful fetch sweeps it.
+const cacheTTL = 48 * time.Hour
+
+// pruneCache removes this client's wttr cache files older than the
+// TTL — old places, stray names. Best effort, like the cache writes.
+func pruneCache(dir string, now time.Time) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		name := e.Name()
+		if !strings.HasPrefix(name, "wttr-j1") || !strings.HasSuffix(name, ".json") {
+			continue
+		}
+		info, ierr := e.Info()
+		if ierr != nil || now.Sub(info.ModTime()) <= cacheTTL {
+			continue
+		}
+		_ = os.Remove(filepath.Join(dir, name))
+	}
 }
 
 // tides runs the tides binary for today in Pacific time and decodes its
