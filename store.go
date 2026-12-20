@@ -160,6 +160,16 @@ func appendHistory(h []HistoryPoint, d *Data) []HistoryPoint {
 	return pruneHistory(append(h, HistoryPoint{At: d.FetchedAt, TempF: d.Conditions.TempF}))
 }
 
+// sparkValues is the history's temperatures, oldest first, for the
+// tile's spark.
+func sparkValues(h []HistoryPoint) []float64 {
+	vals := make([]float64, 0, len(h))
+	for _, p := range h {
+		vals = append(vals, p.TempF)
+	}
+	return vals
+}
+
 // fmt0 formats a whole number or a dash.
 func fmt0(v float64) string {
 	return strconv.FormatFloat(v, 'f', 0, 64)

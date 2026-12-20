@@ -265,6 +265,35 @@ func TestTileDrawsAndStays(t *testing.T) {
 	}
 }
 
+func TestTileCarriesTheTemperatureSpark(t *testing.T) {
+	g, dir := testEnv(t)
+	if _, err := g.Agent("fetch", nil, true); err != nil {
+		t.Fatal(err)
+	}
+	p := NewPlugin(context.Background(), dir)
+
+	// One fetch, one history point: no spark yet, no one-dot line.
+	scene1, _ := json.Marshal(plugintest.Draw(t, p, "tile", nil, plugintest.Gateways["rich"]...).Root)
+	if contains(string(scene1), `"type":"spark"`) {
+		t.Errorf("one history point should draw no spark: %s", scene1)
+	}
+
+	// Three points make the spark, oldest first.
+	st := LoadState(filepath.Join(dir, "state.json"))
+	st.History = []HistoryPoint{
+		{At: time.Now().Add(-2 * time.Hour), TempF: 40},
+		{At: time.Now().Add(-1 * time.Hour), TempF: 42},
+		{At: time.Now(), TempF: 41},
+	}
+	if err := SaveState(filepath.Join(dir, "state.json"), st); err != nil {
+		t.Fatal(err)
+	}
+	scene2, _ := json.Marshal(plugintest.Draw(t, p, "tile", nil, plugintest.Gateways["rich"]...).Root)
+	if !contains(string(scene2), `"values":[40,42,41]`) {
+		t.Errorf("tile scene misses the spark series, want 40 42 41: %s", scene2)
+	}
+}
+
 func TestTidesFailureNeverBlocks(t *testing.T) {
 	wttr := fakeWTTR(t)
 	tides := fakeTides(t, `{"children": {"tide-chart": {"type":"html","value":"x"}}}`)

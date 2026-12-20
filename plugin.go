@@ -358,6 +358,13 @@ func (s *server) drawTile() scene.Node {
 		kids = append(kids, scene.Node{"type": "forecast", "days": days})
 	}
 
+	// The 24-hour temperature spark: the history fetches keep, oldest
+	// first. It shows once there is a line to draw — more than one
+	// point — and says nothing when the history is thin.
+	if vals := sparkValues(st.History); len(vals) > 1 {
+		kids = append(kids, scene.Spark(vals, "accent"))
+	}
+
 	// Ecobee cluster (pinned 2026-12-09): live thermostat plus indoor
 	// readings. Entity and source bindings are live; nothing fetched.
 	kids = append(kids, scene.Divider())
