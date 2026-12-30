@@ -56,17 +56,12 @@ func NewPlugin(ctx context.Context, dirFlag string) *plugin.Plugin {
 	return p
 }
 
-const pluginGuide = `The home weather tile for Camano Island: current conditions, a 3-day
-forecast, the ecobee's live indoor readings — plus a tides tile for the
-Weather page.
+const pluginGuide = `The home weather tile: current conditions, a 3-day forecast and the ecobee's live indoor readings, plus a tides tile.
 
 - wx_status says what the tile shows and when wttr.in was last asked. Read it first.
-- wx_fetch refreshes conditions, forecast and tides now. Safe and cheap; needs no approval.
-- wx_set_place changes the wttr.in place (default "Camano+Island"). It changes only local state, and fetches right away.
-- The tile's ecobee entity and indoor metric bindings are live Home Assistant reads: the client keeps them current on its own, without a fetch.
-- Tides come from the Go tides tool, embedded verbatim in their own tile. A missing binary or a failed run omits the tide tile's content and says so in a caption; it never blocks the weather, and one fetch serves both tiles.
-- A failed wttr.in fetch falls back to a cached payload up to 2h old; beyond that the tile shows when it last saw data.
-- Nothing here is gated: reads, fetches and place changes are all safe.`
+- The indoor readings are live Home Assistant values and need no fetch.
+- A failed fetch falls back to data up to 2 hours old; the tile says when it last saw data. Missing tides are said so and never block the weather.
+- Everything here is safe: fetches and place changes touch only local state.`
 
 // tileViews are the views a fetch changes: the weather tile and the
 // tides tile draw from the same fetch.
